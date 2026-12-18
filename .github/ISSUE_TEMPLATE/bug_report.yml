@@ -1,0 +1,33 @@
+name: Bug Report
+description: Report a bug in the Termux bot, dashboard, or installer.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste your Telegram bot token, real OTP/verification codes, or sensitive personal data.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue clearly and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Android version, Termux source (F-Droid / GitHub), and PayInbox version.
+      value: |
+        - Android version:
+        - Termux source: F-Droid / GitHub
+        - PayInbox version:
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs (sanitized)
+      description: Paste output from Logs tab (remove any private details).
+      render: text

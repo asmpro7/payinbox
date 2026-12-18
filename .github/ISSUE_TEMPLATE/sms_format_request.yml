@@ -1,0 +1,47 @@
+name: New Bank / SMS Format Request
+description: Submit an anonymized SMS example so the parser can support your bank or wallet.
+title: "[SMS Format]: "
+labels: ["parser", "enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy check before submitting:**
+        - Replace real phone numbers with `01001234567`, InstaPay addresses with `user@instapay`, and reference numbers with `123456789`.
+        - Never paste OTP or verification code SMS messages.
+  - type: input
+    id: rail
+    attributes:
+      label: Wallet / Bank Name & SMS Sender ID
+      placeholder: e.g. CIB / InstaPay, sender "CIB"
+    validations:
+      required: true
+  - type: dropdown
+    id: direction
+    attributes:
+      label: Transaction Type
+      options:
+        - Money received (in)
+        - Money sent (out)
+        - Failed transaction
+        - Promotional / non-payment noise
+    validations:
+      required: true
+  - type: textarea
+    id: sms_sample
+    attributes:
+      label: Anonymized SMS Text
+      description: Keep exact punctuation, currency format, and line breaks.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Parsed Fields
+      value: |
+        - Amount:
+        - Balance:
+        - Fee:
+        - Party:
+        - Reference:

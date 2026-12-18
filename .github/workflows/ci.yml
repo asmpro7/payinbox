@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Syntax check Python files
+        run: |
+          python3 -m py_compile src/*.py install/build_installer.py tests/test_parser.py tests/run_tests.py tests/mock_telegram.py
+
+      - name: Run parser unit tests
+        run: python3 tests/test_parser.py
+
+      - name: Install UI smoke test dependency
+        run: cd tests && npm install --no-audit --no-fund
+
+      - name: Run end-to-end and UI smoke suite
+        run: python3 tests/run_tests.py
+
+      - name: Build and verify installer
+        run: |
+          python3 install/build_installer.py
+          git diff --exit-code dist/payment-inbox-install.sh
+          PI_HOME=/tmp/pi_ci HOME=/tmp/h_ci bash dist/payment-inbox-install.sh --no-pkg --no-start
+          test -f /tmp/pi_ci/i18n.py
+          test -f /tmp/pi_ci/sms_parser.py
+          test -f /tmp/pi_ci/db.py
+          test -f /tmp/pi_ci/telegram_api.py
+          test -f /tmp/pi_ci/bot.py
+          test -f /tmp/pi_ci/manager.py
+          test -f /tmp/pi_ci/ui.html
+          test -f /tmp/pi_ci/rules.json
+          test -x /tmp/h_ci/.termux/boot/payment-inbox.sh

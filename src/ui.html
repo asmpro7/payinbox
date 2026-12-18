@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Payment Inbox</title>
+<style>
+:root{--bg:#f3f5f7;--card:#fff;--text:#1b1f24;--muted:#667085;--line:#e4e7ec;--accent:#0f766e;--accent-bg:#d9f5f1;--bad:#b42318;--bad-bg:#fee4e2;--warn:#b54708;--warn-bg:#fef0c7;--ok:#067647;--ok-bg:#d1fadf;--shadow:0 1px 2px rgba(16,24,40,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1215;--card:#161b20;--text:#e7ecf1;--muted:#98a2b3;--line:#262f38;--accent:#2dd4bf;--accent-bg:#11302d;--bad:#fda29b;--bad-bg:#3a1613;--warn:#fec84b;--warn-bg:#3a2a0a;--ok:#75e0a7;--ok-bg:#0f2f1e;--shadow:none}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Naskh Arabic","Noto Sans Arabic",sans-serif;padding:0 0 calc(70px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+header h1{font-size:17px;margin:0;flex:1}
+main{max-width:760px;margin:0 auto;padding:14px}
+nav{position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;background:none;border:0;color:var(--muted);padding:9px 2px 8px;font:inherit;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+nav button span{font-size:19px;line-height:1}
+nav button.on{color:var(--accent);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>.grow{flex:1;min-width:0}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-weight:600;font-size:14px}
+.pill i{width:9px;height:9px;border-radius:50%;background:currentColor;display:inline-block}
+.p-ok{background:var(--ok-bg);color:var(--ok)}.p-bad{background:var(--bad-bg);color:var(--bad)}.p-warn{background:var(--warn-bg);color:var(--warn)}.p-mute{background:var(--line);color:var(--muted)}
+button.btn,a.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.btn.primary{color:#04201d}}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn[disabled]{opacity:.5}
+input,select,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+textarea{min-height:92px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+.help{color:var(--muted);font-size:12.5px;margin:3px 0 0}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0}
+.chk input{width:20px;height:20px;margin-top:2px;flex:none}
+.chk b{font-weight:600}
+.alert{border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.a-bad{background:var(--bad-bg);color:var(--bad)}.a-warn{background:var(--warn-bg);color:var(--warn)}.a-ok{background:var(--ok-bg);color:var(--ok)}
+.muted{color:var(--muted)}.small{font-size:12.5px}
+.item{border-top:1px solid var(--line);padding:10px 0}
+.item:first-child{border-top:0}
+.amt{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.in{color:var(--ok)}.out{color:var(--bad)}
+.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:var(--line);color:var(--muted);margin-inline-end:4px}
+.chip.on{background:var(--accent-bg);color:var(--accent);font-weight:600}
+.filters{display:flex;gap:6px;overflow:auto;padding-bottom:8px;margin-bottom:6px}
+.filters .chip{cursor:pointer;padding:5px 12px;font-size:13px;white-space:nowrap;border:0;font-family:inherit}
+details{border-top:1px solid var(--line)}
+details:first-of-type{border-top:0}
+summary{list-style:none;cursor:pointer;padding:10px 0}
+summary::-webkit-details-marker{display:none}
+pre.raw{white-space:pre-wrap;word-break:break-word;background:var(--bg);border-radius:10px;padding:9px 11px;margin:6px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;direction:auto}
+pre.log{white-space:pre-wrap;word-break:break-all;background:#0b0f12;color:#cbd5e1;border-radius:12px;padding:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;max-height:62vh;overflow:auto;direction:ltr;text-align:left}
+pre.log .e{color:#fca5a5}.log .w{color:#fcd34d}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.preview{background:var(--bg);border-radius:12px;padding:10px 12px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+#toast{position:fixed;inset-inline:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:20;display:none}
+#toast div{max-width:560px;margin:0 auto;background:#111827;color:#fff;border-radius:12px;padding:11px 14px;box-shadow:0 6px 20px rgba(0,0,0,.3);white-space:pre-wrap}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
+#modal .box{background:var(--card);border-radius:16px;padding:16px;max-width:560px;width:100%;max-height:80vh;overflow:auto}
+.center{max-width:380px;margin:12vh auto 0;padding:0 14px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line)}
+.kv:first-child{border-top:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"><div></div></div>
+<div id="modal"><div class="box"><pre class="raw" id="modal-text"></pre><div class="row" style="margin-top:10px"><button class="btn" id="modal-cancel" data-act="closeModal" style="display:none"></button><button class="btn primary" id="modal-ok" data-act="okModal">OK</button></div></div></div>
+<script>
+"use strict";
+const I18N = {
+en: {
+app:"Payment Inbox", home:"Home", payments:"Payments", messages:"Messages", rules:"Rules", logs:"Logs", settings:"Settings",
+login:"Log in", logout:"Log out", password:"Password", newpass:"Create a dashboard password", newpass_help:"At least 6 characters. You need it every time you open the dashboard.", create:"Create password", wrongpass:"Wrong password.",
+running:"Running", stopped:"Stopped", starting:"Starting…", setup:"Waiting for the group", setup_token:"Bot token missing", noheart:"Not responding",
+start:"Start", stop:"Stop", restart:"Restart", beat:"Last signal {n}s ago", uptime:"Up for {n}",
+need_token:"Add your bot token in Settings to begin.", need_chat:"Choose the group in Settings, under Chats seen. Add the bot to the group and send /start@YourBotName in the topic first.",
+no_beat:"The bot process is running but has not reported for over a minute.", last_error:"Last error", problems:"Open problems",
+today:"Today", received:"Received", sent:"Sent", none_today:"No payments yet today.", latest:"Latest payments", none:"Nothing yet.",
+quick:"Quick actions", test_card:"Send a test card", send_report:"Send today's report", check_tg:"Check Telegram", done:"Done.", working:"Working…",
+queue:"Waiting to send", stored:"Payments stored", unparsed:"Not understood", noise:"Ignored promos", dups:"Duplicates dropped", hidden:"Hidden security codes",
+all:"All", rail:"Rail", status:"Status", search:"Search", vf:"Vodafone Cash", instapay:"InstaPay", other:"Bank / other",
+provisional:"Pending", confirmed:"Confirmed", old:"Earlier", void:"Voided",
+in:"Received", out:"Sent", amount:"Amount", balance:"Balance", fee:"Fee", party:"Other party", ref:"Reference", time:"Time", direction:"Direction",
+save:"Save", saved:"Saved.", void_btn:"Void", restore:"Restore", resend:"Post again", more:"Load more", export:"Export CSV", backup:"Download backup",
+reconcile:"Check a real balance", reconcile_help:"Type the balance your wallet shows now. The bot compares it with the SMS ledger.", check:"Check",
+k_all:"All", k_unparsed:"Not understood", k_noise:"Ignored", k_dup:"Duplicates", k_skip:"Hidden codes",
+reparse:"Read again with current rules", sender:"Sender", msg_text:"Message text",
+rules_help:"One word or phrase per line. Matching ignores case and Arabic letter variants. Save, and the bot restarts with the new rules.",
+r_credit:"Money received words", r_credit_h:"A message with one of these is a payment received.",
+r_debit:"Money sent words", r_debit_h:"A message with one of these is a payment sent.",
+r_fail:"Failed transaction words", r_fail_h:"Shown as a warning card and never counted as money.",
+r_ignore:"Always ignore words", r_ignore_h:"Messages containing these are treated as promotions and never posted.",
+r_otp:"Security code words", r_otp_h:"Messages with these are never stored or posted. OTP and verification code are always on.",
+r_amount_words:"Words before the amount", r_amount_words_h:"For example: amount.",
+r_currency_words:"Words after the amount", r_currency_words_h:"Currency names such as EGP.",
+r_balance_words:"Balance words", r_balance_words_h:"The number after these is the balance.",
+r_fee_words:"Fee words", r_fee_words_h:"The number after these is a fee.",
+r_ref_words:"Reference words", r_ref_words_h:"The code after these is the transaction reference.",
+r_party_words:"Other-party words", r_party_words_h:"A phone number or address after these is the other party.",
+reset_defaults:"Reset to defaults", sure:"Are you sure?", test_rules:"Test a message", test_help:"Paste a real SMS. The test uses the rules above even before you save them.", test:"Test",
+t_kind:"Result", t_hidden:"This looks like a security code. It would be hidden and never posted.", t_none:"No payment found. It would be ignored.", t_card:"Card preview",
+logs_bot:"Bot", logs_err:"Startup output", logs_mgr:"Dashboard", lines:"Lines", refresh:"Refresh", clear:"Clear", auto:"Auto refresh", empty_log:"(empty)",
+telegram:"Telegram", s_BOT_TOKEN:"Bot token", s_CHAT_ID:"Group id", s_TOPIC_ID:"Topic id", s_CONTROL:"Who can use commands", s_LANGUAGE:"Language of cards",
+s_SENDERS:"SMS senders to watch", s_KEYWORDS:"Words that also count", s_SHOW_RAW:"Show original SMS under each card", s_TODAY_TOTAL:"Show today's total on cards",
+s_NOTIFY_START:"Post a message when the bot starts", s_DAILY_REPORT:"Daily report time", s_POLL_SECONDS:"Check SMS every (seconds)", s_BACKFILL:"Import old messages on the first run",
+s_HEALTHCHECK_URL:"Dead-phone alert URL",
+h_BOT_TOKEN:"From @BotFather. Kept private: it is never shown again.", h_CHAT_ID:"Starts with -100 for a supergroup. Use Chats seen below to fill it.", h_TOPIC_ID:"Only for groups with topics. Empty posts in General.",
+h_CONTROL:"Members: everyone in the group. Admins: only group admins.", h_SENDERS:"Exact names, separated by commas. Add your bank.", h_KEYWORDS:"Words in the message body, separated by commas.",
+h_DAILY_REPORT:"Like 22:00. Empty = off.", h_POLL_SECONDS:"Minimum 5.", h_BACKFILL:"Only matters before the first run.", h_HEALTHCHECK_URL:"A healthchecks.io ping URL. Alerts you if the phone dies.",
+members:"Everyone in the group", admins:"Group admins only", en_:"English", ar_:"Arabic",
+test_token:"Test token", chats_seen:"Chats seen", chats_help:"The bot lists every chat it hears from. Add it to your group and send /start@YourBotName inside the topic you want.",
+use_group:"Use this group", use_topic:"Use this topic", use_general:"General topic", none_chats:"No chats yet.",
+save_restart:"Save and restart bot", errors_fix:"Please fix the highlighted fields.",
+dashboard:"Dashboard", change_pass:"Change password", old_pass:"Current password", new_pass:"New password", lan:"Allow other devices on the same Wi-Fi", lan_help:"Anyone on that Wi-Fi who knows the password can open the dashboard. Traffic is not encrypted. Keep this off unless you need it.", port:"Port", apply_restart:"Apply (restarts the dashboard)",
+open_at:"Open at", data:"Data", clear_logs:"Clear all logs",
+tg_ok:"Token works. Bot: @{n}", tg_bad:"Telegram rejected the token.",
+ok_btn:"OK", cancel_btn:"Cancel", confirm_btn:"Confirm", up_min:"{m} min", up_hm:"{h} h {m} min", version:"Version",
+category:"Category", note:"Note",
+s_TOPIC_IN_ID:"Incoming payments topic id", h_TOPIC_IN_ID:"Optional. Empty = use main Topic id.",
+s_TOPIC_OUT_ID:"Outgoing payments topic id", h_TOPIC_OUT_ID:"Optional. Empty = use main Topic id.",
+s_TOPIC_ALERT_ID:"Alerts & backups topic id", h_TOPIC_ALERT_ID:"Optional. Empty = use main Topic id.",
+s_SHOW_BALANCE:"Show balance on cards", s_SHOW_FEE:"Show fee on cards", s_SHOW_REF:"Show reference on cards",
+s_TODAY_SCOPE:"Today's total counts", h_TODAY_SCOPE:"Choose whether the card total sums all rails or only that rail.",
+all_rails:"All rails combined", same_rail:"Same rail only",
+s_AUTO_BACKUP:"Automatic backup to Telegram", h_AUTO_BACKUP:"Sends a database backup to the group automatically.",
+off:"Off", daily:"Daily", weekly:"Weekly",
+presets_label:"Quick bank presets (tap to add sender)", preset_added:"Added {n} to senders.",
+restore_bk:"Restore backup", restore_help:"Upload a .sqlite3 backup file to replace the current ledger.", restore_pick:"Choose .sqlite3 file", restore_confirm:"Restore this backup? Current payments and settings in the database will be replaced.", restore_ok:"Backup restored.",
+wiz_title:"Setup Wizard", wiz_open:"Run setup wizard", wiz_skip:"Skip to dashboard", wiz_next:"Next", wiz_back:"Back", wiz_finish:"Finish setup",
+wiz_s1:"Step 1 of 4 · Bot Token", wiz_s1_h:"Create a bot with @BotFather, paste its token below, and tap Test token.",
+wiz_s2:"Step 2 of 4 · Group & Topic", wiz_s2_h:"Add the bot to your Telegram group and send /start@YourBotName inside the target topic. Detected chats appear automatically below.",
+wiz_s3:"Step 3 of 4 · Language & Banks", wiz_s3_h:"Choose the language for Telegram cards and tap the banks/wallets you use.",
+wiz_s4:"Step 4 of 4 · Verify & Start", wiz_s4_h:"Save your settings, check the Telegram connection, and send a test card.",
+wiz_step_save:"Save settings & start bot", wiz_wait:"Listening for /start in your group…"
+},
+ar: {
+app:"صندوق المدفوعات", home:"الرئيسية", payments:"العمليات", messages:"الرسائل", rules:"القواعد", logs:"السجل", settings:"الإعدادات",
+login:"دخول", logout:"خروج", password:"كلمة المرور", newpass:"أنشئ كلمة مرور للوحة التحكم", newpass_help:"6 أحرف على الأقل. ستحتاجها في كل مرة تفتح فيها اللوحة.", create:"إنشاء كلمة المرور", wrongpass:"كلمة المرور غير صحيحة.",
+running:"يعمل", stopped:"متوقف", starting:"جارٍ التشغيل…", setup:"بانتظار اختيار المجموعة", setup_token:"رمز البوت غير موجود", noheart:"لا يستجيب",
+start:"تشغيل", stop:"إيقاف", restart:"إعادة تشغيل", beat:"آخر إشارة منذ {n} ثانية", uptime:"يعمل منذ {n}",
+need_token:"أضف رمز البوت من الإعدادات للبدء.", need_chat:"اختر المجموعة من الإعدادات في قسم المحادثات المرصودة. أضف البوت إلى المجموعة وأرسل /start@اسم_البوت داخل الموضوع أولًا.",
+no_beat:"عملية البوت تعمل لكنها لم ترسل أي إشارة منذ أكثر من دقيقة.", last_error:"آخر خطأ", problems:"مشاكل حالية",
+today:"اليوم", received:"المستلم", sent:"المحوَّل", none_today:"لا توجد عمليات اليوم بعد.", latest:"آخر العمليات", none:"لا شيء بعد.",
+quick:"إجراءات سريعة", test_card:"إرسال بطاقة تجريبية", send_report:"إرسال تقرير اليوم", check_tg:"فحص تلغرام", done:"تم.", working:"جارٍ العمل…",
+queue:"بانتظار الإرسال", stored:"عدد العمليات", unparsed:"رسائل غير مفهومة", noise:"إعلانات متجاهلة", dups:"رسائل مكررة", hidden:"رموز أمان مخفية",
+all:"الكل", rail:"القناة", status:"الحالة", search:"بحث", vf:"فودافون كاش", instapay:"إنستاباي", other:"بنك / أخرى",
+provisional:"قيد التأكيد", confirmed:"مؤكدة", old:"سابقة", void:"ملغاة",
+in:"مستلم", out:"محوَّل", amount:"المبلغ", balance:"الرصيد", fee:"الرسوم", party:"الطرف الآخر", ref:"المرجع", time:"الوقت", direction:"النوع",
+save:"حفظ", saved:"تم الحفظ.", void_btn:"إلغاء العملية", restore:"استرجاع", resend:"نشر مرة أخرى", more:"تحميل المزيد", export:"تصدير CSV", backup:"تحميل نسخة احتياطية",
+reconcile:"مطابقة الرصيد الفعلي", reconcile_help:"اكتب الرصيد الظاهر الآن في محفظتك. يقارنه البوت بسجل الرسائل.", check:"مطابقة",
+k_all:"الكل", k_unparsed:"غير مفهومة", k_noise:"متجاهلة", k_dup:"مكررة", k_skip:"رموز مخفية",
+reparse:"قراءة مرة أخرى بالقواعد الحالية", sender:"المرسل", msg_text:"نص الرسالة",
+rules_help:"كلمة أو عبارة في كل سطر. لا يفرّق البحث بين الحروف الكبيرة والصغيرة ولا بين أشكال الحروف العربية. احفظ وسيعاد تشغيل البوت بالقواعد الجديدة.",
+r_credit:"كلمات الاستلام", r_credit_h:"الرسالة التي تحتوي إحداها تعتبر عملية استلام.",
+r_debit:"كلمات التحويل", r_debit_h:"الرسالة التي تحتوي إحداها تعتبر عملية تحويل.",
+r_fail:"كلمات العملية الفاشلة", r_fail_h:"تظهر كبطاقة تحذير ولا تُحسب كمبلغ.",
+r_ignore:"كلمات تُتجاهل دائمًا", r_ignore_h:"الرسائل التي تحتويها تعتبر إعلانات ولا تُنشر.",
+r_otp:"كلمات رموز الأمان", r_otp_h:"الرسائل التي تحتويها لا تُحفظ ولا تُنشر. كلمتا OTP ورمز التحقق مفعلتان دائمًا.",
+r_amount_words:"كلمات قبل المبلغ", r_amount_words_h:"مثل: مبلغ.",
+r_currency_words:"كلمات بعد المبلغ", r_currency_words_h:"أسماء العملة مثل جنيه.",
+r_balance_words:"كلمات الرصيد", r_balance_words_h:"الرقم بعدها هو الرصيد.",
+r_fee_words:"كلمات الرسوم", r_fee_words_h:"الرقم بعدها هو الرسوم.",
+r_ref_words:"كلمات المرجع", r_ref_words_h:"الكود بعدها هو رقم المرجع.",
+r_party_words:"كلمات الطرف الآخر", r_party_words_h:"رقم الهاتف أو العنوان بعدها هو الطرف الآخر.",
+reset_defaults:"استعادة الافتراضي", sure:"هل أنت متأكد؟", test_rules:"اختبار رسالة", test_help:"الصق رسالة حقيقية. يستخدم الاختبار القواعد أعلاه حتى قبل حفظها.", test:"اختبار",
+t_kind:"النتيجة", t_hidden:"تبدو هذه رمز أمان. ستُخفى ولن تُنشر.", t_none:"لم يتم العثور على عملية. ستُتجاهل.", t_card:"معاينة البطاقة",
+logs_bot:"البوت", logs_err:"مخرجات التشغيل", logs_mgr:"اللوحة", lines:"عدد الأسطر", refresh:"تحديث", clear:"مسح", auto:"تحديث تلقائي", empty_log:"(فارغ)",
+telegram:"تلغرام", s_BOT_TOKEN:"رمز البوت", s_CHAT_ID:"رقم المجموعة", s_TOPIC_ID:"رقم الموضوع", s_CONTROL:"من يستخدم الأوامر", s_LANGUAGE:"لغة البطاقات",
+s_SENDERS:"أسماء مرسلي الرسائل", s_KEYWORDS:"كلمات تُعتبر أيضًا", s_SHOW_RAW:"إظهار الرسالة الأصلية تحت كل بطاقة", s_TODAY_TOTAL:"إظهار إجمالي اليوم في البطاقة",
+s_NOTIFY_START:"نشر رسالة عند تشغيل البوت", s_DAILY_REPORT:"وقت التقرير اليومي", s_POLL_SECONDS:"فحص الرسائل كل (ثانية)", s_BACKFILL:"استيراد الرسائل القديمة عند أول تشغيل",
+s_HEALTHCHECK_URL:"رابط تنبيه توقف الهاتف",
+h_BOT_TOKEN:"من @BotFather. يبقى سريًا ولا يُعرض مرة أخرى.", h_CHAT_ID:"يبدأ بـ -100 للمجموعات الكبيرة. استخدم قسم المحادثات المرصودة لتعبئته.", h_TOPIC_ID:"للمجموعات ذات المواضيع فقط. إذا تُرك فارغًا يُنشر في الموضوع العام.",
+h_CONTROL:"الأعضاء: كل من في المجموعة. المشرفون: مشرفو المجموعة فقط.", h_SENDERS:"الأسماء كما تظهر تمامًا، مفصولة بفواصل. أضف اسم البنك.", h_KEYWORDS:"كلمات داخل نص الرسالة، مفصولة بفواصل.",
+h_DAILY_REPORT:"مثل 22:00. اتركه فارغًا للإيقاف.", h_POLL_SECONDS:"الحد الأدنى 5.", h_BACKFILL:"يؤثر فقط قبل أول تشغيل.", h_HEALTHCHECK_URL:"رابط من healthchecks.io ينبهك إذا توقف الهاتف.",
+members:"كل من في المجموعة", admins:"مشرفو المجموعة فقط", en_:"English", ar_:"العربية",
+test_token:"اختبار الرمز", chats_seen:"المحادثات المرصودة", chats_help:"يعرض البوت كل محادثة وصلته منها رسالة. أضفه إلى مجموعتك وأرسل /start@اسم_البوت داخل الموضوع المطلوب.",
+use_group:"استخدام هذه المجموعة", use_topic:"استخدام هذا الموضوع", use_general:"الموضوع العام", none_chats:"لا توجد محادثات بعد.",
+save_restart:"حفظ وإعادة تشغيل البوت", errors_fix:"صحح الحقول المحددة.",
+dashboard:"لوحة التحكم", change_pass:"تغيير كلمة المرور", old_pass:"كلمة المرور الحالية", new_pass:"كلمة المرور الجديدة", lan:"السماح لأجهزة أخرى على نفس الواي فاي", lan_help:"أي شخص على الشبكة يعرف كلمة المرور يستطيع فتح اللوحة، والاتصال غير مشفّر. اتركه مغلقًا إلا عند الحاجة.", port:"المنفذ", apply_restart:"تطبيق (يعيد تشغيل اللوحة)",
+open_at:"افتح العنوان", data:"البيانات", clear_logs:"مسح كل السجلات",
+tg_ok:"الرمز يعمل. البوت: @{n}", tg_bad:"رفض تلغرام هذا الرمز.",
+ok_btn:"حسنًا", cancel_btn:"إلغاء", confirm_btn:"تأكيد", up_min:"{m} د", up_hm:"{h} س {m} د", version:"الإصدار",
+category:"التصنيف", note:"ملاحظة",
+s_TOPIC_IN_ID:"موضوع مدفوعات الاستلام", h_TOPIC_IN_ID:"اختياري. فارغ = يستخدم الموضوع الرئيسي.",
+s_TOPIC_OUT_ID:"موضوع مدفوعات التحويل", h_TOPIC_OUT_ID:"اختياري. فارغ = يستخدم الموضوع الرئيسي.",
+s_TOPIC_ALERT_ID:"موضوع التنبيهات والنسخ", h_TOPIC_ALERT_ID:"اختياري. فارغ = يستخدم الموضوع الرئيسي.",
+s_SHOW_BALANCE:"إظهار الرصيد في البطاقة", s_SHOW_FEE:"إظهار الرسوم في البطاقة", s_SHOW_REF:"إظهار رقم المرجع في البطاقة",
+s_TODAY_SCOPE:"حساب إجمالي اليوم", h_TODAY_SCOPE:"إجمالي كل القنوات معًا أم لنفس القناة فقط.",
+all_rails:"كل القنوات معًا", same_rail:"نفس القناة فقط",
+s_AUTO_BACKUP:"نسخة احتياطية تلقائية إلى تلغرام", h_AUTO_BACKUP:"إرسال نسخة من قاعدة البيانات إلى المجموعة تلقائيًا.",
+off:"إيقاف", daily:"يوميًا", weekly:"أسبوعيًا",
+presets_label:"اختصارات البنوك (اضغط للإضافة)", preset_added:"تمت إضافة {n} إلى المرسلين.",
+restore_bk:"استعادة نسخة احتياطية", restore_help:"ارفع ملف .sqlite3 لاستبدال السجل الحالي.", restore_pick:"اختر ملف .sqlite3", restore_confirm:"هل تريد استعادة هذه النسخة؟ سيتم استبدال العمليات الحالية في قاعدة البيانات.", restore_ok:"تمت استعادة النسخة الاحتياطية.",
+wiz_title:"معالج الإعداد", wiz_open:"تشغيل معالج الإعداد", wiz_skip:"تخطي إلى اللوحة", wiz_next:"التالي", wiz_back:"السابق", wiz_finish:"إنهاء الإعداد",
+wiz_s1:"الخطوة 1 من 4 · رمز البوت", wiz_s1_h:"أنشئ بوتًا عبر @BotFather والصق الرمز هنا ثم اضغط اختبار الرمز.",
+wiz_s2:"الخطوة 2 من 4 · المجموعة والموضوع", wiz_s2_h:"أضف البوت إلى مجموعتك وأرسل /start@اسم_البوت داخل الموضوع المطلوب. ستظهر المحادثات تلقائيًا بالأسفل.",
+wiz_s3:"الخطوة 3 من 4 · اللغة والبنوك", wiz_s3_h:"اختر لغة بطاقات تلغرام واضغط على البنوك والمحافظ التي تستخدمها.",
+wiz_s4:"الخطوة 4 من 4 · الفحص والتشغيل", wiz_s4_h:"احفظ الإعدادات، افحص الاتصال بتلغرام، وأرسل بطاقة تجريبية.",
+wiz_step_save:"حفظ وتشغيل البوت", wiz_wait:"بانتظار /start في مجموعتك…"
+}};
+let lang = localStorage.getItem("lang") || "en";
+const t = (k, v) => { let s = (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; if (v) for (const x in v) s = s.replace("{" + x + "}", v[x]); return s; };
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => (n == null ? "" : Number(n).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}));
+const tgHtml = s => esc(s).replace(/&lt;(\/?)(b|i|code)&gt;/g, "<$1$2>");
+let csrf = "", view = "home", timer = null, S = {}, wizSkipped = false, wizStep = 1, wizData = null;
+
+async function api(path, body) {
+  const o = {headers: {"X-CSRF": csrf}, credentials: "same-origin"};
+  if (body !== undefined) { o.method = "POST"; o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(body); }
+  const r = await fetch(path, o);
+  if (r.status === 401) { await boot(); throw new Error("auth"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok && !j.error) j.error = "HTTP " + r.status;
+  return j;
+}
+function toast(msg, ms) {
+  const el = $("#toast"); $("div", el).textContent = msg; el.style.display = "block";
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", ms || 3200);
+}
+let onConfirm = null, onCancel = null;
+function modal(text, cb, cancelCb) {
+  onConfirm = cb || null;
+  onCancel = cancelCb || null;
+  $("#modal-text").textContent = text;
+  $("#modal-cancel").textContent = t("cancel_btn");
+  $("#modal-cancel").style.display = cb ? "inline-block" : "none";
+  $("#modal-ok").textContent = cb ? t("confirm_btn") : t("ok_btn");
+  $("#modal-ok").className = cb ? "btn danger" : "btn";
+  $("#modal").style.display = "flex";
+}
+function askConfirm(text) { return new Promise(res => modal(text, () => res(true), () => res(false))); }
+function setLang(l) { lang = l; localStorage.setItem("lang", l); document.documentElement.lang = l; document.documentElement.dir = l === "ar" ? "rtl" : "ltr"; }
+
+async function boot() {
+  clearInterval(timer);
+  const st = await (await fetch("/api/state", {credentials: "same-origin"})).json();
+  csrf = st.csrf || "";
+  setLang(lang);
+  if (st.authed) return shell();
+  $("#app").innerHTML = `<div class="center"><div class="card">
+    <h1 style="font-size:20px;margin:0 0 6px">${t("app")}</h1>
+    ${st.needs_setup ? `<p class="muted">${t("newpass")}</p>` : ""}
+    <label>${t("password")}</label><input id="pw" type="password" autocomplete="${st.needs_setup ? "new-password" : "current-password"}">
+    ${st.needs_setup ? `<p class="help">${t("newpass_help")}</p>` : ""}
+    <p id="loginerr" class="help" style="color:var(--bad)"></p>
+    <div class="row" style="margin-top:10px"><button class="btn primary grow" data-act="${st.needs_setup ? "setup" : "login"}">${st.needs_setup ? t("create") : t("login")}</button>
+    <button class="btn" data-act="lang">${lang === "en" ? "العربية" : "English"}</button></div></div></div>`;
+  $("#pw").addEventListener("keydown", e => { if (e.key === "Enter") $("[data-act=login],[data-act=setup]").click(); });
+}
+
+const TABS = [["home", "🏠"], ["payments", "💰"], ["messages", "✉️"], ["rules", "🧩"], ["logs", "📜"], ["settings", "⚙️"]];
+async function shell() {
+  $("#app").innerHTML = `<header><h1>${t("app")}</h1>
+    <button class="btn sm" data-act="lang">${lang === "en" ? "ع" : "EN"}</button>
+    <button class="btn sm" data-act="logout">${t("logout")}</button></header>
+    <main id="main"></main>
+    <nav>${TABS.map(([k, i]) => `<button data-act="tab" data-v="${k}" class="${k === view ? "on" : ""}"><span>${i}</span>${t(k)}</button>`).join("")}</nav>`;
+  if (!wizSkipped && view === "home") {
+    try {
+      const st = await api("/api/status");
+      if (!st.settings.token_set || !st.settings.chat_set) return showWizard(1);
+    } catch (e) {}
+  }
+  show(view);
+}
+function show(v) {
+  view = v; clearInterval(timer);
+  $$("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  $("#main").innerHTML = `<p class="muted">…</p>`;
+  window.scrollTo(0, 0);
+  ({home: vHome, payments: vPayments, messages: vMessages, rules: vRules, logs: vLogs, settings: vSettings})[v]();
+}
+
+// ------------------------------------------------------------------ home
+function pill(s) {
+  const hb = s.hb, age = hb ? Math.round(Date.now() / 1000 - hb.t) : null;
+  if (!s.settings.token_set) return ["p-warn", t("setup_token")];
+  if (s.sup.running) {
+    if (hb && hb.mode === "setup") return ["p-warn", t("setup")];
+    if (age === null || age > 90) return ["p-warn", t("noheart")];
+    return ["p-ok", t("running")];
+  }
+  return s.sup.want ? ["p-warn", t("starting")] : ["p-mute", t("stopped")];
+}
+function uptime(sec) { const m = Math.floor(sec / 60); return m < 60 ? t("up_min", {m}) : t("up_hm", {h: Math.floor(m / 60), m: m % 60}); }
+function payRow(e) {
+  const inc = e.direction === "in";
+  return `<div class="amt ${inc ? "in" : "out"}">${inc ? "+" : "−"}${money(e.amount)}${e.category ? ` <span class="chip">${esc(e.category)}</span>` : ""}</div>
+    <div class="small muted">${esc(t(e.rail))} · ${esc(e.party || "")} · ${esc((e.received || "").slice(0, 16))}${e.note ? " · " + esc(e.note) : ""}</div>`;
+}
+async function vHome() {
+  const render = async () => {
+    let s; try { s = await api("/api/status"); } catch (e) { return; }
+    if (view !== "home") return;
+    S = s; const [cls, label] = pill(s), hb = s.hb;
+    const age = hb ? Math.round(Date.now() / 1000 - hb.t) : null;
+    let alerts = "";
+    if (!s.settings.token_set) alerts += `<div class="alert a-warn">${t("need_token")}</div>`;
+    else if (hb && hb.mode === "setup" && s.sup.running) alerts += `<div class="alert a-warn">${t("need_chat")}</div>`;
+    if (s.sup.running && age !== null && age > 90 && !(hb && hb.mode === "setup")) alerts += `<div class="alert a-warn">${t("no_beat")}</div>`;
+    if (hb && hb.problems && hb.problems.length) alerts += `<div class="alert a-bad"><b>${t("problems")}:</b> ${esc(hb.problems.join(", "))}${hb.last_error ? "<br>" + esc(hb.last_error) : ""}</div>`;
+    if (!s.sup.running && s.sup.last_error) alerts += `<div class="alert a-bad"><b>${t("last_error")}:</b><br>${esc(s.sup.last_error)}</div>`;
+    const tot = s.today.length ? s.today.map(r => `<div class="kv"><b>${esc(t(r.rail))}</b><span><span class="in">+${money(r.in_sum)}</span> (${r.in_n}) &nbsp; <span class="out">−${money(r.out_sum)}</span> (${r.out_n})</span></div>`).join("") : `<p class="muted">${t("none_today")}</p>`;
+    $("#main").innerHTML = `
+      <div class="card"><div class="row"><span class="pill ${cls}"><i></i>${label}</span><span class="grow muted small">${age !== null ? t("beat", {n: age}) : ""}${s.sup.running && s.sup.uptime ? " · " + t("uptime", {n: uptime(s.sup.uptime)}) : ""}</span></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" data-act="bot" data-op="start" ${s.sup.running ? "disabled" : ""}>${t("start")}</button>
+          <button class="btn" data-act="bot" data-op="restart">${t("restart")}</button>
+          <button class="btn danger" data-act="bot" data-op="stop" ${s.sup.running ? "" : "disabled"}>${t("stop")}</button></div></div>
+      ${alerts}
+      <div class="card"><h2>${t("today")}</h2>${tot}</div>
+      <div class="card"><h2>${t("latest")}</h2>${s.latest.length ? s.latest.map(e => `<div class="item">${payRow(e)}</div>`).join("") : `<p class="muted">${t("none")}</p>`}</div>
+      <div class="card"><h2>${t("quick")}</h2><div class="row">
+        <button class="btn" data-act="tgdemo">${t("test_card")}</button>
+        <button class="btn" data-act="tgreport">${t("send_report")}</button>
+        <button class="btn" data-act="tgcheck">${t("check_tg")}</button></div></div>
+      <div class="card"><h2>${t("status")}${s.version ? ` <span class="muted small" style="font-weight:400">· v${esc(s.version)}</span>` : ""}</h2>
+        <div class="kv"><span>${t("queue")}</span><b>${s.counts.waiting}</b></div>
+        <div class="kv"><span>${t("stored")}</span><b>${s.counts.stored}</b></div>
+        <div class="kv"><span>${t("unparsed")}</span><b>${s.counts.unparsed}</b></div>
+        <div class="kv"><span>${t("noise")}</span><b>${s.counts.noise}</b></div>
+        <div class="kv"><span>${t("dups")}</span><b>${s.counts.dups}</b></div>
+        <div class="kv"><span>${t("hidden")}</span><b>${s.counts.hidden}</b></div></div>`;
+  };
+  await render(); timer = setInterval(render, 5000);
+}
+
+// -------------------------------------------------------------- payments
+let P = {rail: "", status: "", q: "", offset: 0, items: []};
+function vPayments() {
+  P = {rail: "", status: "", q: "", offset: 0, items: []};
+  $("#main").innerHTML = `
+    <div class="card"><div class="row">
+      <select id="f-rail" class="grow"><option value="">${t("rail")}: ${t("all")}</option><option value="vf">${t("vf")}</option><option value="instapay">${t("instapay")}</option><option value="other">${t("other")}</option></select>
+      <select id="f-status" class="grow"><option value="">${t("status")}: ${t("all")}</option>${["provisional", "confirmed", "old", "void"].map(k => `<option value="${k}">${t(k)}</option>`).join("")}</select></div>
+      <input id="f-q" placeholder="${t("search")}" style="margin-top:8px">
+      <div class="row" style="margin-top:10px"><a class="btn sm" href="/download/export.csv">${t("export")}</a></div></div>
+    <details class="card"><summary><b>${t("reconcile")}</b></summary><p class="help">${t("reconcile_help")}</p>
+      <div class="row"><select id="rc-rail" style="width:auto"><option value="vf">${t("vf")}</option><option value="instapay">${t("instapay")}</option><option value="other">${t("other")}</option></select>
+      <input id="rc-amt" inputmode="decimal" placeholder="1250.50" class="grow"><button class="btn primary" data-act="reconcile">${t("check")}</button></div></details>
+    <div class="card" id="plist"></div><div id="pmore"></div>`;
+  ["f-rail", "f-status"].forEach(id => $("#" + id).addEventListener("change", () => loadPayments(true)));
+  let dt; $("#f-q").addEventListener("input", () => { clearTimeout(dt); dt = setTimeout(() => loadPayments(true), 350); });
+  loadPayments(true);
+}
+async function loadPayments(reset) {
+  if (reset) { P.offset = 0; P.items = []; }
+  P.rail = $("#f-rail").value; P.status = $("#f-status").value; P.q = $("#f-q").value.trim();
+  const r = await api(`/api/payments?rail=${P.rail}&status=${P.status}&q=${encodeURIComponent(P.q)}&offset=${P.offset}`);
+  if (view !== "payments" || !$("#plist")) return;      // the user left this tab while loading
+  P.items = P.items.concat(r.items || []); P.offset = P.items.length;
+  $("#plist").innerHTML = P.items.length ? P.items.map(payDetail).join("") : `<p class="muted">${t("none")}</p>`;
+  $("#pmore").innerHTML = r.more ? `<button class="btn" data-act="morepay" style="width:100%">${t("more")}</button>` : "";
+}
+function payDetail(e) {
+  const inc = e.direction === "in", f = (k, v, type) => `<div><label class="small">${t(k)}</label><input data-f="${k}" value="${esc(v == null ? "" : v)}" ${type || ""}></div>`;
+  const sel = (k, opts, cur, lab) => `<div><label class="small">${t(k)}</label><select data-f="${k}">${opts.map(o => `<option value="${o}" ${o === cur ? "selected" : ""}>${esc(lab ? t(o) : o)}</option>`).join("")}</select></div>`;
+  return `<details data-id="${e.id}"><summary><div class="row"><div class="grow">${payRow(e)}</div><span class="chip ${e.status === "confirmed" ? "on" : ""}">${t(e.status)}</span></div></summary>
+    <div class="grid2">${sel("direction", ["in", "out"], e.direction, 1)}${f("amount", e.amount, 'inputmode="decimal"')}${f("balance", e.balance, 'inputmode="decimal"')}${f("fee", e.fee, 'inputmode="decimal"')}
+      ${f("party", e.party)}${f("ref", e.ref)}${sel("rail", ["vf", "instapay", "other"], e.rail, 1)}${sel("status", ["provisional", "confirmed", "old", "void"], e.status, 1)}
+      ${f("category", e.category)}${f("note", e.note)}</div>
+    ${f("time", e.received)}
+    ${e.body ? `<pre class="raw">${esc(e.body)}</pre>` : ""}
+    <div class="row" style="margin:8px 0 12px"><button class="btn primary sm" data-act="paysave" data-id="${e.id}">${t("save")}</button>
+      ${e.status === "void" ? `<button class="btn sm" data-act="payvoid" data-id="${e.id}" data-v="0">${t("restore")}</button>` : `<button class="btn danger sm" data-act="payvoid" data-id="${e.id}" data-v="1">${t("void_btn")}</button>`}
+      ${e.raw_id ? `<button class="btn sm" data-act="payresend" data-id="${e.id}">${t("resend")}</button>` : ""}</div></details>`;
+}
+
+// -------------------------------------------------------------- messages
+let M = {kind: "all", q: "", items: [], more: false};
+function vMessages() {
+  M = {kind: "all", q: "", items: [], more: false};
+  $("#main").innerHTML = `<div class="filters">${["all", "unparsed", "noise", "dup", "skip"].map(k => `<button class="chip ${k === "all" ? "on" : ""}" data-act="mkind" data-k="${k}">${t("k_" + k)}</button>`).join("")}</div>
+    <input id="m-q" placeholder="${t("search")}" style="margin-bottom:10px"><div class="card" id="mlist"></div><div id="mmore"></div>`;
+  let dt; $("#m-q").addEventListener("input", () => { clearTimeout(dt); dt = setTimeout(() => loadMessages(true), 350); });
+  loadMessages(true);
+}
+async function loadMessages(reset) {
+  if (reset) M.items = [];
+  M.q = $("#m-q").value.trim();
+  const r = await api(`/api/messages?kind=${M.kind}&q=${encodeURIComponent(M.q)}&offset=${M.items.length}`);
+  if (view !== "messages" || !$("#mlist")) return;
+  M.items = M.items.concat(r.items || []); M.more = r.more;
+  $("#mlist").innerHTML = M.items.length ? M.items.map(m => `<div class="item"><div class="small muted">${esc((m.received || "").slice(0, 16))} · ${esc(m.sender)} · <span class="chip">${esc(m.rail)}</span>${m.event_id ? `<span class="chip on">✓</span>` : ""}</div>
+    <pre class="raw">${esc(m.body)}</pre>${!m.event_id && m.rail !== "skip" ? `<button class="btn sm" data-act="reparse" data-id="${m.id}">${t("reparse")}</button>` : ""}</div>`).join("") : `<p class="muted">${t("none")}</p>`;
+  $("#mmore").innerHTML = M.more ? `<button class="btn" data-act="moremsg" style="width:100%">${t("more")}</button>` : "";
+}
+
+// ----------------------------------------------------------------- rules
+const RULE_KEYS = ["credit", "debit", "fail", "ignore", "otp", "amount_words", "currency_words", "balance_words", "fee_words", "ref_words", "party_words"];
+let DEFAULTS = {};
+async function vRules() {
+  const r = await api("/api/rules"); DEFAULTS = r.defaults;
+  if (view !== "rules") return;
+  $("#main").innerHTML = `<div class="alert a-ok">${t("rules_help")}</div>
+    ${RULE_KEYS.map(k => `<div class="card"><label style="margin-top:0">${t("r_" + k)}</label><p class="help" style="margin:0 0 6px">${t("r_" + k + "_h")}</p>
+      <textarea data-rule="${k}" spellcheck="false">${esc((r.rules[k] || []).join("\n"))}</textarea></div>`).join("")}
+    <div class="row" style="margin-bottom:14px"><button class="btn primary" data-act="rulesave">${t("save")}</button><button class="btn danger" data-act="rulereset">${t("reset_defaults")}</button></div>
+    <div class="card"><h2>${t("test_rules")}</h2><p class="help" style="margin-top:0">${t("test_help")}</p>
+      <label>${t("sender")}</label><input id="t-sender" placeholder="VF-Cash"><label>${t("msg_text")}</label><textarea id="t-text" dir="auto"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="ruletest">${t("test")}</button></div><div id="t-out"></div></div>`;
+}
+const readRules = () => { const o = {}; $$("[data-rule]").forEach(e => o[e.dataset.rule] = e.value.split("\n").map(x => x.trim()).filter(Boolean)); return o; };
+
+// ------------------------------------------------------------------ logs
+let L = {src: "bot", n: 200, auto: true};
+function vLogs() {
+  $("#main").innerHTML = `<div class="card"><div class="row">
+    <select id="l-src" class="grow"><option value="bot">${t("logs_bot")}</option><option value="err">${t("logs_err")}</option><option value="manager">${t("logs_mgr")}</option></select>
+    <select id="l-n" style="width:auto"><option>100</option><option selected>200</option><option>500</option><option>1000</option></select></div>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="l-auto" checked><span>${t("auto")}</span></label>
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-act="logrefresh">${t("refresh")}</button></div></div><pre class="log" id="logbox"></pre>`;
+  ["l-src", "l-n"].forEach(id => $("#" + id).addEventListener("change", loadLogs));
+  loadLogs(); timer = setInterval(() => { if ($("#l-auto") && $("#l-auto").checked) loadLogs(); }, 3000);
+}
+async function loadLogs() {
+  const box = $("#logbox"); if (!box) return;
+  const r = await api(`/api/logs?src=${$("#l-src").value}&n=${$("#l-n").value}`);
+  if (view !== "logs" || !$("#logbox")) return;
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  box.innerHTML = (r.text ? r.text.split("\n").map(l => /error|failed|traceback|cannot|problem/i.test(l) ? `<span class="e">${esc(l)}</span>` : /warn|not found/i.test(l) ? `<span class="w">${esc(l)}</span>` : esc(l)).join("\n") : t("empty_log"));
+  if (near) box.scrollTop = box.scrollHeight;
+}
+
+// -------------------------------------------------------------- settings
+const GROUPS = [
+  ["telegram", [["BOT_TOKEN", "secret"], ["CHAT_ID", "text"], ["TOPIC_ID", "text"], ["TOPIC_IN_ID", "text"], ["TOPIC_OUT_ID", "text"], ["TOPIC_ALERT_ID", "text"], ["CONTROL", "select:members,admins"], ["LANGUAGE", "select:en,ar"]]],
+  ["messages", [["SENDERS", "text"], ["KEYWORDS", "text"], ["POLL_SECONDS", "number"], ["BACKFILL", "bool"]]],
+  ["cards", [["SHOW_BALANCE", "bool"], ["SHOW_FEE", "bool"], ["SHOW_REF", "bool"], ["SHOW_RAW", "bool"], ["TODAY_TOTAL", "bool"], ["TODAY_SCOPE", "select:all,rail"], ["NOTIFY_START", "bool"], ["DAILY_REPORT", "time"], ["AUTO_BACKUP", "select:off,daily,weekly"]]],
+  ["monitoring", [["HEALTHCHECK_URL", "text"]]]
+];
+const OPT_LABEL = {en:"en_", ar:"ar_", all:"all_rails", rail:"same_rail"};
+function field(k, type, st) {
+  const v = st.values[k] == null ? "" : st.values[k], h = I18N[lang]["h_" + k] ? `<p class="help">${t("h_" + k)}</p>` : "";
+  if (type === "bool") return `<label class="chk"><input type="checkbox" data-s="${k}" ${v === "1" ? "checked" : ""}><span><b>${t("s_" + k)}</b>${h}</span></label>`;
+  let input;
+  if (type === "secret") input = `<input type="password" data-s="${k}" autocomplete="off" placeholder="${st.token_set ? "•••••• …" + esc(st.token_hint) + "  (" + t("saved").replace(".", "") + ")" : "123456:ABC…"}">`;
+  else if (type.startsWith("select")) input = `<select data-s="${k}">${type.split(":")[1].split(",").map(o => `<option value="${o}" ${o === v ? "selected" : ""}>${esc(t(OPT_LABEL[o] || o))}</option>`).join("")}</select>`;
+  else input = `<input data-s="${k}" value="${esc(v)}" ${type === "number" ? 'inputmode="numeric"' : type === "time" ? 'placeholder="22:00"' : ""}>`;
+  return `<label>${t("s_" + k)}</label>${input}${h}<p class="help" data-err="${k}" style="color:var(--bad)"></p>`;
+}
+function presetChips(presets) {
+  if (!presets || !presets.length) return "";
+  return `<div style="margin-top:8px"><div class="small muted" style="margin-bottom:4px">${t("presets_label")}</div><div class="row">${presets.map(p => `<button class="btn sm" data-act="addpreset" data-senders="${esc((p.senders || []).join(","))}" data-kw="${esc((p.keywords || []).join(","))}">+ ${esc(lang === "ar" ? p.name_ar : p.name_en)}</button>`).join("")}</div></div>`;
+}
+async function vSettings() {
+  const st = await api("/api/settings"); S.settings = st;
+  if (view !== "settings") return;
+  const net = st.network;
+  $("#main").innerHTML = `
+    <div class="card"><div class="row"><span class="grow muted small">${t("wiz_title")}</span><button class="btn sm" data-act="openwizard">${t("wiz_open")}</button></div></div>
+    ${GROUPS.map(([g, fs]) => `<div class="card"><h2>${g === "telegram" ? t("telegram") : g === "messages" ? t("messages") : g === "cards" ? t("payments") : "🩺"}</h2>${fs.map(([k, ty]) => field(k, ty, st)).join("")}
+      ${g === "messages" ? presetChips(st.presets) : ""}
+      ${g === "telegram" ? `<div class="row" style="margin-top:10px"><button class="btn sm" data-act="testtoken">${t("test_token")}</button><button class="btn sm" data-act="tgcheck">${t("check_tg")}</button></div>` : ""}</div>`).join("")}
+    <div class="card"><h2>${t("chats_seen")}</h2><p class="help" style="margin-top:0">${t("chats_help")}</p><div id="chats"></div><button class="btn sm" data-act="chatsrefresh" style="margin-top:8px">${t("refresh")}</button></div>
+    <div style="position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));padding:6px 0"><button class="btn primary" data-act="savesettings" style="width:100%;padding:13px">${t("save_restart")}</button></div>
+    <div class="card"><h2>${t("dashboard")}</h2>
+      <label style="margin-top:0">${t("change_pass")}</label><input id="pw-old" type="password" placeholder="${t("old_pass")}" autocomplete="current-password"><input id="pw-new" type="password" placeholder="${t("new_pass")}" style="margin-top:6px" autocomplete="new-password">
+      <div class="row" style="margin-top:8px"><button class="btn sm" data-act="changepw">${t("save")}</button></div>
+      <label class="chk" style="margin-top:16px"><input type="checkbox" id="net-lan" ${net.lan ? "checked" : ""}><span><b>${t("lan")}</b><p class="help">${t("lan_help")}</p></span></label>
+      <label class="small">${t("port")}</label><input id="net-port" value="${net.port}" inputmode="numeric" style="max-width:120px">
+      <div class="row" style="margin-top:8px"><button class="btn sm" data-act="applynet">${t("apply_restart")}</button></div>
+      <p class="help">${t("open_at")}: <b>http://127.0.0.1:${net.port}</b>${net.lan && net.ips.length ? net.ips.map(ip => " · <b>http://" + esc(ip) + ":" + net.port + "</b>").join("") : ""}</p></div>
+    <div class="card"><h2>${t("data")}</h2><div class="row"><a class="btn sm" href="/download/export.csv">${t("export")}</a><a class="btn sm" href="/download/backup.sqlite3">${t("backup")}</a><button class="btn sm danger" data-act="clearlogs">${t("clear_logs")}</button></div>
+      <label style="margin-top:14px">${t("restore_bk")}</label><p class="help" style="margin:0 0 8px">${t("restore_help")}</p>
+      <div class="row"><input type="file" id="bk-file" accept=".sqlite3,.db,application/octet-stream" class="grow"><button class="btn sm danger" data-act="restorebk">${t("restore_bk")}</button></div></div>`;
+  loadChats();
+}
+async function showWizard(step) {
+  view = "wizard"; clearInterval(timer);
+  $$("nav button").forEach(b => b.classList.remove("on"));
+  if (!wizData) {
+    const st = await api("/api/settings");
+    if (view !== "wizard") return;
+    wizData = {
+      BOT_TOKEN: "", CHAT_ID: st.values.CHAT_ID || "", TOPIC_ID: st.values.TOPIC_ID || "",
+      LANGUAGE: st.values.LANGUAGE || lang, SENDERS: st.values.SENDERS || "VF-Cash,Vodafone,InstaPay",
+      KEYWORDS: st.values.KEYWORDS || "", presets: st.presets || [], token_set: st.token_set, token_hint: st.token_hint
+    };
+  }
+  wizStep = step || wizStep || 1;
+  const d = wizData;
+  let body = "";
+  if (wizStep === 1) {
+    body = `<h2>${t("wiz_s1")}</h2><p class="help">${t("wiz_s1_h")}</p>
+      <label>${t("s_BOT_TOKEN")}</label><input id="w-tok" type="password" value="${esc(d.BOT_TOKEN)}" placeholder="${d.token_set ? "•••••• …" + esc(d.token_hint) : "123456:ABC…"}">
+      <div class="row" style="margin-top:10px"><button class="btn sm" data-act="wiztesttok">${t("test_token")}</button><span class="grow"></span><button class="btn primary" data-act="wiznext">${t("wiz_next")}</button></div>`;
+  } else if (wizStep === 2) {
+    body = `<h2>${t("wiz_s2")}</h2><p class="help">${t("wiz_s2_h")}</p>
+      <label>${t("s_CHAT_ID")}</label><input id="w-chat" value="${esc(d.CHAT_ID)}">
+      <label>${t("s_TOPIC_ID")}</label><input id="w-topic" value="${esc(d.TOPIC_ID)}">
+      <div id="w-chats" style="margin-top:10px"><p class="muted small">${t("wiz_wait")}</p></div>
+      <div class="row" style="margin-top:12px"><button class="btn" data-act="wizback">${t("wiz_back")}</button><span class="grow"></span><button class="btn primary" data-act="wiznext">${t("wiz_next")}</button></div>`;
+  } else if (wizStep === 3) {
+    body = `<h2>${t("wiz_s3")}</h2><p class="help">${t("wiz_s3_h")}</p>
+      <label>${t("s_LANGUAGE")}</label><select id="w-lang"><option value="en" ${d.LANGUAGE === "en" ? "selected" : ""}>English</option><option value="ar" ${d.LANGUAGE === "ar" ? "selected" : ""}>العربية</option></select>
+      <label>${t("s_SENDERS")}</label><input id="w-senders" value="${esc(d.SENDERS)}">
+      ${presetChips(d.presets)}
+      <div class="row" style="margin-top:12px"><button class="btn" data-act="wizback">${t("wiz_back")}</button><span class="grow"></span><button class="btn primary" data-act="wiznext">${t("wiz_next")}</button></div>`;
+  } else {
+    body = `<h2>${t("wiz_s4")}</h2><p class="help">${t("wiz_s4_h")}</p>
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="wizsave">${t("wiz_step_save")}</button><button class="btn" data-act="tgcheck">${t("check_tg")}</button><button class="btn" data-act="tgdemo">${t("test_card")}</button></div>
+      <div class="row" style="margin-top:14px"><button class="btn" data-act="wizback">${t("wiz_back")}</button><span class="grow"></span><button class="btn primary" data-act="wizfinish">${t("wiz_finish")}</button></div>`;
+  }
+  $("#main").innerHTML = `<div class="card"><div class="row" style="margin-bottom:8px"><b class="grow">${t("wiz_title")}</b><button class="btn sm" data-act="wizskip">${t("wiz_skip")}</button></div>${body}</div>`;
+  if (wizStep === 2) {
+    const pollChats = async () => {
+      try {
+        const r = await api("/api/chats");
+        if (view !== "wizard" || wizStep !== 2 || !$("#w-chats")) return;
+        const ids = Object.keys(r.chats || {});
+        $("#w-chats").innerHTML = ids.length ? ids.map(id => {
+          const c = r.chats[id];
+          return `<div class="item"><b>${esc(c.title || id)}</b> <span class="chip">${esc(c.type || "")}</span><div class="row" style="margin-top:6px"><button class="btn sm" data-act="wizusechat" data-id="${esc(id)}" data-topic="">${c.type === "private" ? t("use_group") : t("use_general")}</button>${Object.keys(c.topics || {}).map(tid => `<button class="btn sm" data-act="wizusechat" data-id="${esc(id)}" data-topic="${esc(tid)}">${t("use_topic")} ${esc(tid)}${c.topics[tid] ? " · " + esc(c.topics[tid]) : ""}</button>`).join("")}</div></div>`;
+        }).join("") : `<p class="muted small">${t("wiz_wait")}</p>`;
+      } catch (e) {}
+    };
+    pollChats();
+    timer = setInterval(pollChats, 3000);
+  }
+}
+async function loadChats() {
+  const r = await api("/api/chats"), el = $("#chats"); if (!el) return;
+  const ids = Object.keys(r.chats || {});
+  el.innerHTML = ids.length ? ids.map(id => { const c = r.chats[id]; return `<div class="item"><b>${esc(c.title || id)}</b> <span class="chip">${esc(c.type || "")}</span><div class="small muted" dir="ltr">${esc(id)}</div>
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-act="usechat" data-id="${esc(id)}" data-topic="">${c.type === "private" ? t("use_group") : t("use_general")}</button>
+    ${Object.keys(c.topics || {}).map(tid => `<button class="btn sm" data-act="usechat" data-id="${esc(id)}" data-topic="${esc(tid)}">${t("use_topic")} ${esc(tid)}${c.topics[tid] ? " · " + esc(c.topics[tid]) : ""}</button>`).join("")}</div></div>`; }).join("") : `<p class="muted">${t("none_chats")}</p>`;
+}
+
+// --------------------------------------------------------------- actions
+const ACT = {
+  async login() { const r = await api("/api/login", {password: $("#pw").value}); if (r.ok) boot(); else $("#loginerr").textContent = r.error || t("wrongpass"); },
+  async setup() { const r = await api("/api/setup", {password: $("#pw").value}); if (r.ok) boot(); else $("#loginerr").textContent = r.error || ""; },
+  async logout() { await api("/api/logout", {}); boot(); },
+  lang() { setLang(lang === "en" ? "ar" : "en"); boot(); },
+  closeModal() { const cb = onCancel; onConfirm = null; onCancel = null; $("#modal").style.display = "none"; if (cb) cb(); },
+  okModal() { const cb = onConfirm; onConfirm = null; onCancel = null; $("#modal").style.display = "none"; if (cb) cb(); },
+  tab(b) { show(b.dataset.v); },
+  async bot(b) { b.disabled = true; const r = await api("/api/bot/" + b.dataset.op, {}); toast(r.error || t("done")); setTimeout(vHome, 1200); },
+  async tgdemo(b) { toast(t("working")); const r = await api("/api/telegram/demo", {}); modal(r.output || r.error || ""); },
+  async tgreport(b) { toast(t("working")); const r = await api("/api/telegram/report", {}); modal(r.output || r.error || ""); },
+  async tgcheck(b) { toast(t("working")); const r = await api("/api/telegram/check", {}); modal(r.output || r.error || ""); },
+  async testtoken() { const v = $("[data-s=BOT_TOKEN]").value.trim(); const r = await api("/api/telegram/token", {token: v}); toast(r.ok ? t("tg_ok", {n: r.username}) : (r.error || t("tg_bad")), 5000); },
+  morepay() { loadPayments(false); },
+  moremsg() { loadMessages(false); },
+  async paysave(b) {
+    const box = b.closest("details"), v = {};
+    $$("[data-f]", box).forEach(e => v[e.dataset.f] = e.value);
+    const r = await api("/api/payments/" + b.dataset.id, {values: v});
+    toast(r.error || t("saved")); if (!r.error) loadPayments(true);
+  },
+  async payvoid(b) { const r = await api("/api/payments/" + b.dataset.id, {values: {status: b.dataset.v === "1" ? "void" : "provisional"}}); toast(r.error || t("saved")); if (!r.error) loadPayments(true); },
+  async payresend(b) { const r = await api("/api/payments/" + b.dataset.id + "/resend", {}); toast(r.error || t("done")); },
+  async reconcile() { const r = await api("/api/reconcile", {rail: $("#rc-rail").value, amount: $("#rc-amt").value}); modal(r.output || r.error || ""); },
+  mkind(b) { M.kind = b.dataset.k; $$(".filters .chip").forEach(c => c.classList.toggle("on", c === b)); loadMessages(true); },
+  async reparse(b) { const r = await api("/api/messages/" + b.dataset.id + "/reparse", {}); toast(r.msg || r.error || "", 5000); if (r.ok) loadMessages(true); },
+  async rulesave() { const r = await api("/api/rules", {rules: readRules(), restart: true}); toast(r.error || t("saved")); },
+  async rulereset() { if (!await askConfirm(t("sure"))) return; $$("[data-rule]").forEach(e => e.value = (DEFAULTS[e.dataset.rule] || []).join("\n")); toast(t("done")); },
+  async ruletest() {
+    const r = await api("/api/rules/test", {rules: readRules(), text: $("#t-text").value, sender: $("#t-sender").value}), o = $("#t-out");
+    if (r.error) { o.innerHTML = `<div class="alert a-bad" style="margin-top:10px">${esc(r.error)}</div>`; return; }
+    if (r.hidden_code) o.innerHTML = `<div class="alert a-warn" style="margin-top:10px">${t("t_hidden")}</div>`;
+    else if (!r.parsed) o.innerHTML = `<div class="alert a-warn" style="margin-top:10px">${t("t_none")}</div>`;
+    else o.innerHTML = `<div class="alert a-ok" style="margin-top:10px">${t("t_kind")}: <b>${esc(r.parsed.kind)}</b> · ${esc(r.parsed.direction || "?")} · ${money(r.parsed.amount)}</div><h2>${t("t_card")}</h2><div class="preview">${tgHtml(r.card)}</div>`;
+  },
+  logrefresh() { loadLogs(); },
+  async clearlogs() { if (!await askConfirm(t("sure"))) return; await api("/api/logs/clear", {}); toast(t("done")); },
+  chatsrefresh() { loadChats(); },
+  usechat(b) { $("[data-s=CHAT_ID]").value = b.dataset.id; $("[data-s=TOPIC_ID]").value = b.dataset.topic; toast(t("save_restart")); },
+  async savesettings() {
+    const v = {};
+    $$("[data-s]").forEach(e => v[e.dataset.s] = e.type === "checkbox" ? (e.checked ? "1" : "0") : e.value.trim());
+    $$("[data-err]").forEach(e => e.textContent = "");
+    const r = await api("/api/settings", {values: v, restart: true});
+    if (r.errors) { for (const k in r.errors) { const el = $(`[data-err=${k}]`); if (el) el.textContent = r.errors[k]; } toast(t("errors_fix")); return; }
+    toast(r.error || t("saved")); if (!r.error) vSettings();
+  },
+  async changepw() { const r = await api("/api/password", {old: $("#pw-old").value, new: $("#pw-new").value}); toast(r.error || t("saved")); if (r.ok) { $("#pw-old").value = ""; $("#pw-new").value = ""; } },
+  async applynet() { const r = await api("/api/network", {lan: $("#net-lan").checked, port: $("#net-port").value}); toast(r.error || t("done")); if (r.ok) setTimeout(() => { location.href = r.url || "/"; }, 2500); },
+  addpreset(b) {
+    const inp = $("[data-s=SENDERS]") || $("#w-senders"); if (!inp) return;
+    const cur = inp.value.split(",").map(x => x.trim()).filter(Boolean);
+    const add = (b.dataset.senders || "").split(",").map(x => x.trim()).filter(Boolean);
+    add.forEach(s => { if (!cur.some(x => x.toLowerCase() === s.toLowerCase())) cur.push(s); });
+    inp.value = cur.join(",");
+    if (wizData && $("#w-senders")) wizData.SENDERS = inp.value;
+    const kwInp = $("[data-s=KEYWORDS]");
+    if (kwInp && b.dataset.kw) {
+      const kcur = kwInp.value.split(",").map(x => x.trim()).filter(Boolean);
+      b.dataset.kw.split(",").map(x => x.trim()).filter(Boolean).forEach(k => { if (!kcur.some(x => x.toLowerCase() === k.toLowerCase())) kcur.push(k); });
+      kwInp.value = kcur.join(",");
+    }
+    toast(t("preset_added", {n: b.textContent.replace(/^\+\s*/, "")}));
+  },
+  async restorebk() {
+    const f = $("#bk-file") && $("#bk-file").files && $("#bk-file").files[0];
+    if (!f) { toast(t("restore_pick")); return; }
+    if (!await askConfirm(t("restore_confirm"))) return;
+    const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1] || ""); fr.onerror = rej; fr.readAsDataURL(f); });
+    const r = await api("/api/backup/restore", {data: b64});
+    toast(r.error || t("restore_ok"), 4500);
+  },
+  openwizard() { wizData = null; showWizard(1); },
+  wizskip() { wizSkipped = true; show("home"); },
+  async wiztesttok() {
+    const v = $("#w-tok").value.trim(); if (v) wizData.BOT_TOKEN = v;
+    const r = await api("/api/telegram/token", {token: v});
+    toast(r.ok ? t("tg_ok", {n: r.username}) : (r.error || t("tg_bad")), 5000);
+    if (r.ok && v) await api("/api/settings", {values: {BOT_TOKEN: v}, restart: true});
+  },
+  wizusechat(b) { wizData.CHAT_ID = b.dataset.id; wizData.TOPIC_ID = b.dataset.topic; $("#w-chat").value = wizData.CHAT_ID; $("#w-topic").value = wizData.TOPIC_ID; },
+  wizback() { showWizard(Math.max(1, wizStep - 1)); },
+  async wiznext() {
+    if (wizStep === 1 && $("#w-tok")) {
+      wizData.BOT_TOKEN = $("#w-tok").value.trim();
+      if (wizData.BOT_TOKEN) await api("/api/settings", {values: {BOT_TOKEN: wizData.BOT_TOKEN}, restart: true});
+    } else if (wizStep === 2 && $("#w-chat")) {
+      wizData.CHAT_ID = $("#w-chat").value.trim(); wizData.TOPIC_ID = $("#w-topic").value.trim();
+    } else if (wizStep === 3 && $("#w-lang")) {
+      wizData.LANGUAGE = $("#w-lang").value; wizData.SENDERS = $("#w-senders").value.trim();
+    }
+    showWizard(Math.min(4, wizStep + 1));
+  },
+  async wizsave() {
+    const v = {CHAT_ID: wizData.CHAT_ID, TOPIC_ID: wizData.TOPIC_ID, LANGUAGE: wizData.LANGUAGE, SENDERS: wizData.SENDERS};
+    if (wizData.BOT_TOKEN) v.BOT_TOKEN = wizData.BOT_TOKEN;
+    const r = await api("/api/settings", {values: v, restart: true});
+    toast(r.errors ? JSON.stringify(r.errors) : (r.error || t("saved")), 4000);
+  },
+  wizfinish() { wizSkipped = true; show("home"); }
+};
+document.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b && ACT[b.dataset.act]) { e.preventDefault(); ACT[b.dataset.act](b); } });
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in for the Termux:API command. Reads the SMS inbox from $TEST_DIR/sms.json.
+cat "$TEST_DIR/sms.json"

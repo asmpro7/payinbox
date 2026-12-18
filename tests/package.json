@@ -1,0 +1,6 @@
+{
+  "name": "payment-inbox-tests",
+  "private": true,
+  "description": "Optional UI smoke test. Install once with: cd tests && npm install",
+  "devDependencies": { "jsdom": "^26.0.0" }
+}
