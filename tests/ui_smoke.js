@@ -62,9 +62,9 @@ async function main() {
   check("settings: 'Use this topic' fills the fields", d.querySelector("[data-s=CHAT_ID]").value === "-100849811129" && d.querySelector("[data-s=TOPIC_ID]").value === "37073");
   check("settings: save button present", !!d.querySelector("[data-act=savesettings]"));
   click("[data-act=openwizard]");
-  check("wizard: opens step 1", await until(() => /Step 1 of 4/.test(text())));
+  check("wizard: opens step 1", await until(() => d.querySelector("[data-act=wizskip]") && /Step 1 of 4/.test(d.querySelector("#main").textContent)));
   click("[data-act=wizskip]");
-  check("wizard: skip returns home", await until(() => /Today/.test(text())));
+  check("wizard: skip returns home", await until(() => d.querySelector("#main") && /Today/.test(d.querySelector("#main").textContent)));
 
   // Arabic + RTL
   click("[data-act=lang]");
